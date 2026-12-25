@@ -32,7 +32,7 @@
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  html { scroll-behavior: smooth; scroll-padding-top: 76px; -webkit-text-size-adjust: 100%; }
+  html { scroll-behavior: smooth; scroll-padding-top: 60px; -webkit-text-size-adjust: 100%; }
   body {
     margin: 0; background: var(--bg); color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
@@ -48,24 +48,46 @@
     border-bottom: 1px solid var(--border);
   }
   .toolbar-inner {
-    max-width: 960px; margin: 0 auto; padding: 8px 16px;
-    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    max-width: 960px; margin: 0 auto; padding: 7px 16px;
+    display: flex; align-items: center; gap: 8px; flex-wrap: nowrap;
   }
   .tb-btn, .tb-select {
     background: var(--surface); color: var(--text); border: 1px solid var(--border);
     border-radius: 7px; padding: 5px 10px; font-size: 13px; cursor: pointer; line-height: 1.4;
-    min-height: 32px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center;
+    min-height: 34px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center;
+    white-space: nowrap; flex-shrink: 0;
   }
   .tb-btn:hover, .tb-select:hover { background: var(--accent-soft); border-color: var(--accent); }
   .tb-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-  .tb-sep { width: 1px; height: 20px; background: var(--border); margin: 0 2px; }
-  .search-wrap { margin-left: auto; display: flex; align-items: center; gap: 4px; }
-  #searchInput {
-    width: 150px; padding: 5px 9px; font-size: 13px; border-radius: 7px;
-    border: 1px solid var(--border); background: var(--surface); color: var(--text); min-height: 32px;
+  .tb-btn:disabled { opacity: .52; cursor: default; pointer-events: none; }
+  .font-group { display: inline-flex; border: 1px solid var(--border); border-radius: 7px; overflow: hidden; background: var(--surface); flex-shrink: 0; }
+  .font-group .tb-btn { border: none; border-radius: 0; min-height: 32px; padding: 4px 9px; }
+  .font-group .tb-btn + .tb-btn { border-left: 1px solid var(--border); }
+  .search-toggle { margin-left: auto; gap: 5px; }
+  .icon-search { display: inline-block; vertical-align: middle; }
+
+  /* 本页搜索：按需展开的第二行 */
+  .search-panel {
+    max-width: 960px; margin: 0 auto; padding: 6px 16px 9px;
+    display: flex; align-items: center; gap: 7px;
   }
-  #searchCount { font-size: 12px; color: var(--muted); min-width: 44px; text-align: right; }
-  .search-nav { display: flex; gap: 2px; }
+  .search-panel[hidden] { display: none !important; }
+  #searchInput {
+    flex: 1; min-width: 0; width: auto; padding: 5px 10px; font-size: 13.5px; border-radius: 7px;
+    border: 1px solid var(--border); background: var(--surface); color: var(--text); min-height: 34px;
+  }
+  #searchInput:focus { outline: none; border-color: var(--accent); }
+  #searchCount {
+    font-size: 12px; color: var(--muted); min-width: 34px; text-align: center;
+    white-space: nowrap; font-variant-numeric: tabular-nums; flex-shrink: 0;
+  }
+  .nav-btn { font-size: 12.5px !important; padding: 5px 9px !important; }
+  .close-btn { padding: 5px 8px !important; color: var(--muted) !important; }
+  .logout-row { text-align: center; margin: 4px 0 10px; }
+  .logout-btn {
+    background: none; border: none; color: var(--muted); font-size: 12.5px; cursor: pointer;
+    text-decoration: underline; text-underline-offset: 3px; padding: 8px 12px;
+  }
   mark.search-hit { background: #ffe08a; color: #111; padding: 0 1px; border-radius: 2px; }
   mark.search-hit.current { background: #ff9f1c; outline: 2px solid var(--accent); }
 
@@ -150,7 +172,6 @@
   #toTop.visible { opacity: 1; pointer-events: auto; }
 
   @media (max-width: 640px) {
-    html { scroll-padding-top: 132px; }
     .container { padding: 0 18px; max-width: 100%; }
     .hero { padding: 24px 0 20px; margin-bottom: 20px; }
     .kicker { font-size: 11.5px; margin-bottom: 10px; }
@@ -158,10 +179,18 @@
     .meta-grid { gap: 6px 14px; font-size: 13px; margin-bottom: 16px; }
     .hero-actions { gap: 8px; }
     .btn-primary, .btn-ghost { font-size: 13.5px; padding: 9px 12px; min-height: 34px; }
-    .toolbar-inner { padding: 7px 12px; gap: 6px; }
-    .tb-btn, .tb-select { padding: 6px 10px; font-size: 13px; min-height: 34px; }
-    .search-wrap { width: 100%; margin-left: 0; order: 20; }
-    #searchInput { flex: 1; width: auto; min-width: 0; min-height: 34px; font-size: 14px; }
+    .toolbar-inner { padding: 6px 10px; gap: 5px; }
+    .tb-btn, .tb-select { padding: 5px 8px; font-size: 12.5px; min-height: 34px; }
+    .font-group { border-radius: 6px; }
+    .font-group .tb-btn { border: none; padding: 5px 7px; min-height: 32px; font-size: 12.5px; }
+    .font-group .tb-btn + .tb-btn { border-left: 1px solid var(--border); }
+    #themeSelect { padding: 5px 3px; font-size: 12.5px; max-width: 70px; }
+    .search-toggle { padding: 5px 8px !important; gap: 4px; }
+    .search-panel { padding: 6px 10px 8px; gap: 5px; }
+    #searchInput { font-size: 16px; min-height: 36px; padding: 5px 8px; }
+    #searchCount { font-size: 11.5px; min-width: 32px; }
+    .nav-btn { font-size: 12px !important; padding: 5px 6px !important; min-height: 36px; }
+    .close-btn { padding: 5px 6px !important; min-height: 36px; min-width: 28px; }
     article.body p { text-align: left; margin-bottom: 1.15em; text-justify: auto; line-height: 1.88; }
     .ts-chip { font-size: 11.5px; padding: 2px 7px; margin-left: 6px; }
     .notes-card { padding: 16px 16px; font-size: 13px; margin: 28px 0 20px; overflow-wrap: anywhere; }
@@ -173,24 +202,28 @@
 
 <div class="toolbar" id="toolbar" hidden>
   <div class="toolbar-inner">
-    <button class="tb-btn" id="fontMinus" title="减小字号" type="button">A−</button>
-    <button class="tb-btn" id="fontPlus" title="增大字号" type="button">A+</button>
-    <select class="tb-select" id="themeSelect" title="背景主题" aria-label="背景主题">
-      <option value="paper">纸感米色</option>
-      <option value="white">纯白</option>
-      <option value="dark">夜间深色</option>
-    </select>
-    <button class="tb-btn" id="toggleTs" type="button" title="显示/隐藏每段原稿时间点">时间点</button>
-    <a class="tb-btn" href="index.html">返回目录</a>
-    <button class="tb-btn" id="logoutBtn" type="button" title="清除本机保存的密钥">退出</button>
-    <div class="search-wrap">
-      <input type="search" id="searchInput" placeholder="本页搜索…" aria-label="本页搜索">
-      <span id="searchCount"></span>
-      <div class="search-nav">
-        <button class="tb-btn" id="prevHit" type="button" title="上一处">↑</button>
-        <button class="tb-btn" id="nextHit" type="button" title="下一处">↓</button>
-      </div>
+    <a class="tb-btn" href="index.html" title="返回总目录">‹ 目录</a>
+    <div class="font-group" role="group" aria-label="字号调整">
+      <button class="tb-btn" id="fontMinus" title="减小字号" type="button">A−</button>
+      <button class="tb-btn" id="fontPlus" title="增大字号" type="button">A+</button>
     </div>
+    <select class="tb-select" id="themeSelect" title="背景主题" aria-label="背景主题">
+      <option value="paper">米色</option>
+      <option value="white">纯白</option>
+      <option value="dark">深色</option>
+    </select>
+    <button class="tb-btn" id="toggleTs" type="button" title="显示/隐藏每段原稿时间点（点时间点可跳到原视频对应位置）">时间点</button>
+    <button class="tb-btn search-toggle" id="searchToggle" type="button" aria-expanded="false" title="在本篇正文中查找关键词">
+      <svg class="icon-search" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="16.5" y1="16.5" x2="21" y2="21"></line></svg>
+      <span>搜本页</span>
+    </button>
+  </div>
+  <div class="search-panel" id="searchPanel" hidden>
+    <input type="search" id="searchInput" placeholder="输入本篇里的关键词…" aria-label="本页搜索">
+    <span id="searchCount" aria-live="polite"></span>
+    <button class="tb-btn nav-btn" id="prevHit" type="button" title="跳上一处匹配（快捷键 Shift+Enter）" disabled>上一处</button>
+    <button class="tb-btn nav-btn" id="nextHit" type="button" title="跳下一处匹配（快捷键 Enter）" disabled>下一处</button>
+    <button class="tb-btn close-btn" id="closeSearchBtn" type="button" title="收起搜索并清除高亮" aria-label="关闭本页搜索">✕</button>
   </div>
 </div>
 
@@ -233,6 +266,9 @@
     <p id="notesLinkWrap">原视频链接：<a id="notesLink" href="#" target="_blank" rel="noopener noreferrer"></a></p>
   </aside>
 
+  <div class="logout-row">
+    <button type="button" id="logoutBtn" class="logout-btn" title="清除本机保存的密码密钥">退出登录 · 清除本机密码</button>
+  </div>
   <footer class="page-foot">讲稿整理阅读库 · 单文件自包含、无外部依赖</footer>
 </div>
 
@@ -442,7 +478,7 @@
 
     // 处理 URL 带入的搜索词 / 时间点 / hash
     if (urlQ) {
-      const input = document.getElementById('searchInput');
+      setSearchOpen(true, false);
       input.value = urlQ;
       doSearch(urlQ, true);
     } else if (urlT !== null && !isNaN(parseFloat(urlT))) {
@@ -513,11 +549,37 @@
     location.reload();
   };
 
-  // ---------- 本页全文搜索（TreeWalker 高亮 <mark>） ----------
+  // ---------- 本页全文搜索（TreeWalker 高亮 <mark>，按需展开） ----------
   const article = document.getElementById('articleBody');
   const input = document.getElementById('searchInput');
   const countEl = document.getElementById('searchCount');
+  const searchPanel = document.getElementById('searchPanel');
+  const searchToggle = document.getElementById('searchToggle');
+  const prevBtn = document.getElementById('prevHit');
+  const nextBtn = document.getElementById('nextHit');
   let hits = [], curHit = -1;
+
+  function updateNavButtons() {
+    prevBtn.disabled = nextBtn.disabled = (hits.length === 0);
+  }
+  function setSearchOpen(open, focusInput) {
+    searchPanel.hidden = !open;
+    searchToggle.classList.toggle('active', open);
+    searchToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    root.style.scrollPaddingTop = open ? '120px' : '60px';
+    if (open) {
+      if (focusInput) input.focus();
+    } else {
+      clearTimeout(timer);
+      input.value = '';
+      clearHighlights();
+      hits = []; curHit = -1;
+      countEl.textContent = '';
+      updateNavButtons();
+    }
+  }
+  searchToggle.onclick = () => setSearchOpen(searchPanel.hidden, true);
+  document.getElementById('closeSearchBtn').onclick = () => setSearchOpen(false, false);
 
   function clearHighlights() {
     article.querySelectorAll('mark.search-hit').forEach(m => {
@@ -529,7 +591,7 @@
     clearHighlights();
     hits = []; curHit = -1;
     q = (q || '').trim();
-    if (!q) { countEl.textContent = ''; return; }
+    if (!q) { countEl.textContent = ''; updateNavButtons(); return; }
     // 支持空格分隔多词同时高亮（来自全站搜索跳转）
     const terms = q.split(/\s+/).filter(Boolean).sort((a, b) => b.length - a.length);
     const lowers = terms.map(t => t.toLowerCase());
@@ -572,7 +634,8 @@
       }
     });
     hits = Array.from(article.querySelectorAll('mark.search-hit'));
-    countEl.textContent = hits.length ? ('1/' + hits.length) : '0';
+    countEl.textContent = hits.length ? ('1/' + hits.length) : '无结果';
+    updateNavButtons();
     if (hits.length) goHit(0, immediate);
   }
   function goHit(i, immediate) {
@@ -583,6 +646,7 @@
     el.classList.add('current');
     el.scrollIntoView({ block: 'center', behavior: immediate ? 'auto' : 'smooth' });
     countEl.textContent = (curHit + 1) + '/' + hits.length;
+    updateNavButtons();
   }
   let timer;
   input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => doSearch(input.value, false), 220); });
