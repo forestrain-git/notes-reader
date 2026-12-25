@@ -247,7 +247,7 @@
     if (config) return config;
     let resp;
     try {
-      resp = await fetch('data/config.json');
+      resp = await fetch('data/config.json', { cache: 'no-cache' });
     } catch (e) {
       const err = new Error('网络连接失败，请检查网络后重试');
       err.kind = 'network';
@@ -276,7 +276,7 @@
   async function fetchBinBuffer(url) {
     let resp;
     try {
-      resp = await fetch(url);
+      resp = await fetch(url, { cache: 'no-cache' });
     } catch (e) {
       const err = new Error('网络连接失败，请检查网络后重试');
       err.kind = 'network';
