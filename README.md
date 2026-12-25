@@ -8,7 +8,8 @@
 
 - `docs/data/config.json`：公开明文（`salt_hex`、`iterations`、`site_title`），不含密码。
 - `docs/data/catalog.bin`：加密总目录（按真实发布日期 `date` 倒序）。
-- `docs/data/p/<vid>.bin`：单篇加密正文（段落合并 + 起始秒 `t` + 常见专名机器纠错）。
+- `docs/data/p/<vid>.bin`：单篇加密正文（段落合并 + 起始秒 `t` + 常见专名机器纠错 + OpenCC 全量繁转简，迭代至不动点）。
+- 标题统一中文简体：英文长句标题由 `scripts/normalize_lang.py` 调用公开翻译接口翻成中文（强制源语言英文），缓存于 `scripts/title_zh_cache.json`（入 git），云端增量遇到新英文标题自动现场翻译并写回缓存；作者原写的中文标题段原样保留，仅转简体。
 - `docs/data/idx/b000.bin` … `b255.bin`：全站搜索倒排索引 256 个分桶（空桶也输出 `{}`）。
 
 ## 密码配置

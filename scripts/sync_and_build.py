@@ -25,13 +25,14 @@ import urllib.request
 import zipfile
 from datetime import datetime
 from pathlib import Path
+from normalize_lang import t2s, localize_title, has_cjk
 
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 
 ROOT = Path(__file__).resolve().parents[1]
-BUILDER_VERSION = 2
+BUILDER_VERSION = 3
 ITERATIONS = 210000
 SITE_TITLE = "讲稿整理阅读库"
 
@@ -373,6 +374,20 @@ def clean_line(text: str, corrections: list[tuple[str, str]], counter: list[int]
     return text
 
 
+def _simplify_paras(paras: list[dict], has_ts: bool):
+    """所有正文段落统一繁体转简体（在专名纠错和分段之后执行，迭代至不动点）。"""
+    for p in paras:
+        txt = p["text"]
+        conv = t2s(txt)
+        tries = 0
+        while conv != txt and tries < 4:
+            txt = conv
+            conv = t2s(txt)
+            tries += 1
+        p["text"] = txt
+    return paras, has_ts, sum(len(p["text"]) for p in paras)
+
+
 def process_article(plain_lines: list[str], ts_lines: list[str], corrections, counter: list[int]):
     """返回 (paragraphs, has_ts, chars)。"""
     ts_secs: list[int | None] = []
@@ -413,7 +428,7 @@ def process_article(plain_lines: list[str], ts_lines: list[str], corrections, co
     # 原本就是长段落（一行 >200 字）保持原有分段
     if max(len(t) for t, _ in cleaned) > 200:
         paras = [{"t": t if has_ts else 0, "text": txt} for txt, t in cleaned]
-        return paras, has_ts, sum(len(p["text"]) for p in paras)
+        return _simplify_paras(paras, has_ts)
 
     paras: list[dict] = []
     buf = ""
@@ -435,7 +450,7 @@ def process_article(plain_lines: list[str], ts_lines: list[str], corrections, co
             paras.append({"t": int(buf_t) if has_ts else 0, "text": buf})
 
     chars = sum(len(p["text"]) for p in paras)
-    return paras, has_ts, chars
+    return _simplify_paras(paras, has_ts)
 
 
 # ---------------------------------------------------------------------------
@@ -551,6 +566,18 @@ def main() -> int:
 
     date_map = build_date_map(vids, zip_dates, use_api=not args.local_only)
 
+    # 中文标题缓存（scripts/title_zh_cache.json 入 git）；未命中的新标题现场翻英文段并写回缓存
+    tz_path = ROOT / "scripts" / "title_zh_cache.json"
+    title_zh_map: dict[str, str] = {}
+    if tz_path.is_file() and tz_path.read_text(encoding="utf-8").strip():
+        try:
+            title_zh_map = json.loads(tz_path.read_text(encoding="utf-8"))
+        except Exception:
+            title_zh_map = {}
+    title_zh_dirty = False
+    title_cache_hits = 0
+    title_new_trans = 0
+
     articles = []
     total_paras = 0
     total_chars = 0
@@ -560,7 +587,16 @@ def main() -> int:
         ts_lines = ts_path.read_text(encoding="utf-8").splitlines() if ts_path.is_file() else []
         paras, has_ts, chars = process_article(plain_lines, ts_lines, corrections, counter)
         meta = meta_map.get(vid, {})
-        title = str(meta.get("title") or vid)
+        raw_title = str(meta.get("title") or vid)
+        if vid in title_zh_map:
+            title = t2s(title_zh_map[vid])
+            title_cache_hits += 1
+        else:
+            title, used_tr = localize_title(raw_title)
+            if used_tr:
+                title_zh_map[vid] = title
+                title_zh_dirty = True
+                title_new_trans += 1
         url = str(meta.get("url") or f"https://www.youtube.com/watch?v={vid}")
         try:
             duration = int(meta.get("duration") or 0)
@@ -677,6 +713,9 @@ def main() -> int:
         "built_at": now_str,
         "builder_version": BUILDER_VERSION,
     }
+    if title_zh_dirty:
+        tz_path.write_text(json.dumps(title_zh_map, ensure_ascii=False, indent=1, sort_keys=True), encoding="utf-8")
+    print(f"标题处理：缓存命中 {title_cache_hits}，本次新翻英文标题 {title_new_trans}，已统一简体中文", flush=True)
     state_path.write_text(json.dumps(state_obj, ensure_ascii=False, indent=2), encoding="utf-8")
 
     elapsed = time.time() - t_start
