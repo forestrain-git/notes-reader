@@ -23,7 +23,7 @@ jobs:
           python-version: '3.12'
 
       - name: Install cryptography
-        run: pip install cryptography
+        run: pip install cryptography opencc-python-reimplemented
 
       - name: Sync and build encrypted data
         env:
