@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="paper">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>讲稿整理阅读库</title>
+<style>
+  :root {
+    --bg: #f6f2ea;
+    --surface: #fffdf8;
+    --surface-2: #efe9dc;
+    --text: #22262c;
+    --muted: #6c7078;
+    --accent: #8c2d2d;
+    --accent-soft: rgba(140, 45, 45, 0.09);
+    --border: rgba(0,0,0,0.09);
+    --shadow: 0 2px 12px rgba(0,0,0,0.05);
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    line-height: 1.65; min-height: 100vh;
+  }
+  [hidden] { display: none !important; }
+  button, input, select { font-family: inherit; }
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(246,242,234,0.94); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar-inner {
+    max-width: 880px; margin: 0 auto; padding: 10px 18px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  }
+  .brand { font-family: "Songti SC","STSong","SimSun","Noto Serif CJK SC",serif; font-size: 19px; font-weight: 700; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    background: var(--surface); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 7px 13px; font-size: 13.5px; cursor: pointer; min-height: 36px;
+    text-decoration: none; line-height: 1.35;
+  }
+  .btn:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn-primary:hover { background: var(--accent); filter: brightness(1.07); color: #fff; }
+  .btn-primary:disabled { opacity: .6; cursor: default; }
+
+  /* 密码门 */
+  .gate-wrap { max-width: 420px; margin: 0 auto; padding: 11vh 20px 40px; }
+  .gate-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 30px 26px; box-shadow: var(--shadow);
+  }
+  .gate-card h1 {
+    font-family: "Songti SC","STSong","SimSun","Noto Serif CJK SC",serif;
+    font-size: 25px; margin: 0 0 8px; text-align: center;
+  }
+  .gate-sub { text-align: center; color: var(--muted); font-size: 13.5px; margin: 0 0 24px; }
+  .gate-label { display: block; font-size: 13.5px; color: var(--muted); margin-bottom: 6px; }
+  .pw-input {
+    width: 100%; padding: 11px 13px; font-size: 16px; border-radius: 9px;
+    border: 1px solid var(--border); background: #fff; color: #22262c; min-height: 46px;
+  }
+  .pw-input:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+  .remember-row { display: flex; align-items: center; gap: 7px; margin: 14px 0 18px; font-size: 13.5px; color: var(--muted); cursor: pointer; }
+  .remember-row input { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }
+  .gate-btn { width: 100%; min-height: 46px; font-size: 15.5px; font-weight: 600; }
+  .gate-msg { margin-top: 14px; font-size: 13.5px; min-height: 22px; text-align: center; color: var(--accent); line-height: 1.5; }
+  .gate-msg.info { color: var(--muted); }
+
+  /* 解锁后主区 */
+  .container { max-width: 880px; margin: 0 auto; padding: 18px 18px 56px; }
+  .info-bar { font-size: 12.5px; color: var(--muted); line-height: 1.7; margin-bottom: 16px; }
+  .search-panel {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 16px; box-shadow: var(--shadow); margin-bottom: 20px;
+  }
+  .search-title { font-size: 14px; font-weight: 600; margin: 0 0 9px; }
+  .search-row { display: flex; gap: 8px; align-items: stretch; }
+  .text-input {
+    flex: 1; min-width: 0; padding: 9px 12px; font-size: 15px; border-radius: 8px;
+    border: 1px solid var(--border); background: #fff; color: #22262c; min-height: 40px;
+  }
+  .search-tip { font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.6; }
+
+  .filter-panel {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px;
+  }
+  .filter-panel .full { grid-column: 1 / -1; }
+  .filter-panel .text-input { width: 100%; }
+  .select-input {
+    width: 100%; padding: 8px 10px; font-size: 14px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--surface); color: var(--text); min-height: 38px;
+  }
+  .filter-meta { font-size: 13px; color: var(--muted); margin: 8px 2px 12px; }
+
+  .card-list { display: flex; flex-direction: column; gap: 10px; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 11px;
+    padding: 14px 16px; cursor: pointer; box-shadow: var(--shadow); transition: border-color .15s;
+  }
+  .card:hover { border-color: var(--accent); }
+  .card-head { display: flex; align-items: flex-start; gap: 10px; }
+  .card-num { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; padding-top: 4px; flex-shrink: 0; min-width: 24px; }
+  .card-title {
+    font-size: 16px; font-weight: 600; line-height: 1.5; margin: 0; flex: 1; min-width: 0;
+    overflow-wrap: anywhere; word-break: break-word;
+  }
+  .card-meta { font-size: 12.5px; color: var(--muted); margin-top: 7px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+  .src-link { color: var(--accent); text-decoration: none; font-size: 12.5px; white-space: nowrap; }
+  .src-link:hover { text-decoration: underline; }
+  .snippet {
+    margin-top: 9px; padding: 8px 10px; background: var(--surface-2); border-radius: 7px;
+    font-size: 13.5px; color: var(--text); line-height: 1.7; overflow-wrap: anywhere;
+  }
+  .snippet mark { background: #ffe08a; color: #111; padding: 0 1px; border-radius: 2px; }
+
+  .load-more-wrap { text-align: center; margin-top: 20px; }
+  .empty-box {
+    background: var(--surface); border: 1px dashed var(--border); border-radius: 12px;
+    padding: 34px 20px; text-align: center; color: var(--muted); font-size: 14.5px; line-height: 1.8;
+  }
+  .search-result-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .search-result-count { font-size: 15px; font-weight: 600; }
+  .status-line { font-size: 13px; color: var(--muted); margin: 8px 0 0; }
+  footer { text-align: center; font-size: 12px; color: var(--muted); padding: 26px 0 10px; }
+
+  @media (max-width: 640px) {
+    .topbar-inner { padding: 9px 14px; }
+    .brand { font-size: 17px; }
+    .container { padding: 14px 14px 40px; }
+    .gate-wrap { padding: 7vh 16px 30px; }
+    .gate-card { padding: 24px 20px; }
+    .search-panel { padding: 13px; }
+    .filter-panel { grid-template-columns: 1fr; gap: 8px; }
+    .card { padding: 12px 13px; }
+    .card-title { font-size: 15.5px; }
+    .search-row .btn { padding: 8px 13px; white-space: nowrap; }
+  }
+</style>
+</head>
+<body>
+<div class="topbar" id="topbar" hidden>
+  <div class="topbar-inner">
+    <div class="brand">讲稿整理阅读库</div>
+    <button class="btn" id="logoutBtn" type="button">退出 / 清除本机密码</button>
+  </div>
+</div>
+
+<!-- 密码门 -->
+<div class="gate-wrap" id="gateView">
+  <div class="gate-card">
+    <h1>讲稿整理阅读库</h1>
+    <p class="gate-sub">本库内容已加密，请输入密码解锁</p>
+    <form id="pwForm" autocomplete="off">
+      <label class="gate-label" for="pwInput">访问密码</label>
+      <input class="pw-input" type="password" id="pwInput" placeholder="请输入密码" autocomplete="current-password" required>
+      <label class="remember-row">
+        <input type="checkbox" id="rememberChk" checked>
+        <span>在本机记住密码（下次自动解锁）</span>
+      </label>
+      <button class="btn btn-primary gate-btn" type="submit" id="unlockBtn">解锁</button>
+    </form>
+    <div class="gate-msg" id="gateMsg" role="alert"></div>
+  </div>
+</div>
+
+<!-- 解锁后目录 -->
+<div id="appView" hidden>
+  <div class="container">
+    <div class="info-bar" id="infoBar"></div>
+
+    <div class="search-panel">
+      <p class="search-title">全文搜索全库（搜正文，不限标题）</p>
+      <div class="search-row">
+        <input class="text-input" type="search" id="searchInput" placeholder="输入关键词，多个词用空格分隔（需同时命中）…" aria-label="全文搜索全库">
+        <button class="btn btn-primary" type="button" id="searchBtn">搜全库</button>
+      </div>
+      <div class="search-tip">支持中文词组、英文/型号（如芯片型号），多个关键词之间用空格分隔表示「同时包含」。<span id="searchStatus" class="status-line"></span></div>
+    </div>
+
+    <!-- 目录列表视图 -->
+    <section id="catalogView">
+      <div class="filter-panel">
+        <select class="select-input" id="monthFilter" aria-label="按月份筛选"></select>
+        <select class="select-input" id="typeFilter" aria-label="按类型筛选">
+          <option value="all">全部类型</option>
+          <option value="streams">直播回放</option>
+          <option value="videos">视频</option>
+        </select>
+        <div class="full">
+          <input class="text-input" type="search" id="titleFilter" placeholder="标题 / 日期筛选（只筛下方目录，不搜正文）…" aria-label="标题筛选">
+        </div>
+      </div>
+      <div class="filter-meta" id="catalogMeta"></div>
+      <div class="card-list" id="catalogList"></div>
+      <div class="load-more-wrap">
+        <button class="btn" type="button" id="loadMoreBtn" hidden>加载更多</button>
+      </div>
+    </section>
+
+    <!-- 全文搜索结果视图 -->
+    <section id="searchView" hidden>
+      <div class="search-result-head">
+        <div class="search-result-count" id="searchResultCount"></div>
+        <button class="btn" type="button" id="backCatalogBtn">← 返回目录列表</button>
+      </div>
+      <div class="status-line" id="searchDetailStatus" style="margin-bottom:10px"></div>
+      <div class="card-list" id="searchList"></div>
+      <div class="empty-box" id="searchEmpty" hidden></div>
+    </section>
+
+    <footer>讲稿整理阅读库 · 仅供个人阅读</footer>
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+  const KEY_STORAGE = 'dlw_reader_key_jwk';
+  const enc = new TextEncoder();
+
+  let cryptoKey = null;
+  let config = null;
+  let catalog = null;
+  const bucketCache = new Map();   // bucketId -> 已解密索引对象
+  const articleCache = new Map();  // vid -> Promise<articleObj>
+  let searchSeq = 0;               // 防止旧搜索覆盖新搜索
+
+  // ---------- 工具 ----------
+  function hexToBytes(hex) {
+    const clean = hex.replace(/\s+/g, '');
+    const out = new Uint8Array(clean.length / 2);
+    for (let i = 0; i < out.length; i++) out[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16);
+    return out;
+  }
+  function fmtDuration(sec) {
+    sec = Math.max(0, Math.floor(Number(sec) || 0));
+    const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    const pad = n => String(n).padStart(2, '0');
+    return h > 0 ? (h + ':' + pad(m) + ':' + pad(s)) : (pad(m) + ':' + pad(s));
+  }
+  function typeLabel(tab) { return tab === 'streams' ? '直播回放' : '视频'; }
+
+  async function fetchConfig() {
+    if (config) return config;
+    let resp;
+    try {
+      resp = await fetch('data/config.json');
+    } catch (e) {
+      const err = new Error('网络连接失败，请检查网络后重试');
+      err.kind = 'network';
+      throw err;
+    }
+    if (!resp.ok) {
+      const err = new Error('无法读取站点配置（HTTP ' + resp.status + '），请稍后重试');
+      err.kind = 'http';
+      throw err;
+    }
+    config = await resp.json();
+    return config;
+  }
+
+  async function deriveKeyFromPassword(pw) {
+    const cfg = await fetchConfig();
+    const salt = hexToBytes(cfg.salt_hex);
+    const baseKey = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveKey']);
+    // extractable 必须为 true 才能 exportKey 成 JWK 共享给 read.html
+    return crypto.subtle.deriveKey(
+      { name: 'PBKDF2', salt: salt, iterations: cfg.iterations || 210000, hash: 'SHA-256' },
+      baseKey, { name: 'AES-GCM', length: 256 }, true, ['decrypt']
+    );
+  }
+
+  async function fetchBinBuffer(url) {
+    let resp;
+    try {
+      resp = await fetch(url);
+    } catch (e) {
+      const err = new Error('网络连接失败，请检查网络后重试');
+      err.kind = 'network';
+      throw err;
+    }
+    if (!resp.ok) {
+      const err = new Error('数据文件加载失败（HTTP ' + resp.status + '）');
+      err.kind = 'http';
+      err.status = resp.status;
+      throw err;
+    }
+    return new Uint8Array(await resp.arrayBuffer());
+  }
+
+  async function decryptWithKey(buf, key) {
+    if (buf.length < 13) { const e = new Error('密文格式异常'); e.kind = 'decrypt'; throw e; }
+    const nonce = buf.slice(0, 12);
+    const ct = buf.slice(12);
+    let gzBuf;
+    try {
+      gzBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: nonce }, key, ct);
+    } catch (e) {
+      const err = new Error('密码不正确，请检查后重试');
+      err.kind = 'decrypt';
+      throw err;
+    }
+    try {
+      const stream = new Response(gzBuf).body.pipeThrough(new DecompressionStream('gzip'));
+      const text = await new Response(stream).text();
+      return JSON.parse(text);
+    } catch (e) {
+      const err = new Error('数据解压失败，请稍后重试');
+      err.kind = 'decrypt';
+      throw err;
+    }
+  }
+
+  async function loadEncrypted(url, key) {
+    const buf = await fetchBinBuffer(url);
+    return decryptWithKey(buf, key);
+  }
+
+  function getArticle(vid) {
+    if (!articleCache.has(vid)) {
+      articleCache.set(vid, loadEncrypted('data/p/' + encodeURIComponent(vid) + '.bin', cryptoKey).catch(err => {
+        articleCache.delete(vid);
+        throw err;
+      }));
+    }
+    return articleCache.get(vid);
+  }
+
+  async function saveKey(jwkKey, remember) {
+    const jwk = await crypto.subtle.exportKey('jwk', jwkKey);
+    const s = JSON.stringify(jwk);
+    sessionStorage.setItem(KEY_STORAGE, s);
+    if (remember) localStorage.setItem(KEY_STORAGE, s);
+    else localStorage.removeItem(KEY_STORAGE);
+  }
+  function clearSavedKey() {
+    try { sessionStorage.removeItem(KEY_STORAGE); } catch (e) {}
+    try { localStorage.removeItem(KEY_STORAGE); } catch (e) {}
+  }
+
+  // ---------- 查询 token 切分（严格按契约） ----------
+  function queryTokensFromTerm(term) {
+    const segs = term.match(/[A-Za-z0-9]+|[一-鿿]+/g) || [];
+    const tokens = [];
+    for (const seg of segs) {
+      if (/^[A-Za-z0-9]+$/.test(seg)) {
+        if (seg.length >= 2) tokens.push(seg.toLowerCase());
+      } else {
+        if (seg.length === 1) tokens.push(seg);
+        else for (let i = 0; i < seg.length - 1; i++) tokens.push(seg.slice(i, i + 2));
+      }
+    }
+    return tokens;
+  }
+  function parseQuery(q) {
+    const terms = (q || '').trim().split(/\s+/).filter(Boolean);
+    const all = [];
+    const seen = new Set();
+    for (const t of terms) {
+      for (const tk of queryTokensFromTerm(t)) {
+        if (!seen.has(tk)) { seen.add(tk); all.push(tk); }
+      }
+    }
+    return { terms, tokens: all };
+  }
+  async function bucketIdOf(token) {
+    const h = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(token)));
+    return h[3];
+  }
+
+  async function getBucket(id) {
+    if (!bucketCache.has(id)) {
+      const name = 'data/idx/b' + String(id).padStart(3, '0') + '.bin';
+      bucketCache.set(id, loadEncrypted(name, cryptoKey).catch(err => {
+        bucketCache.delete(id);
+        throw err;
+      }));
+    }
+    return bucketCache.get(id);
+  }
+
+  // 并发限制执行
+  async function runPool(items, limit, worker) {
+    let idx = 0;
+    const n = items.length;
+    async function next() {
+      while (idx < n) {
+        const i = idx++;
+        await worker(items[i], i);
+      }
+    }
+    const runners = [];
+    for (let k = 0; k < Math.min(limit, n); k++) runners.push(next());
+    await Promise.all(runners);
+  }
+
+  // ---------- 密码门与解锁 ----------
+  function setGateMsg(text, isInfo) {
+    const el = document.getElementById('gateMsg');
+    el.textContent = text || '';
+    el.classList.toggle('info', !!isInfo);
+  }
+  function showGate(msg, isInfo) {
+    document.getElementById('appView').hidden = true;
+    document.getElementById('topbar').hidden = true;
+    document.getElementById('gateView').hidden = false;
+    document.getElementById('unlockBtn').disabled = false;
+    if (msg !== undefined) setGateMsg(msg, isInfo);
+  }
+
+  function enterApp() {
+    document.getElementById('gateView').hidden = true;
+    document.getElementById('appView').hidden = false;
+    document.getElementById('topbar').hidden = false;
+    renderCatalogInfo();
+    initMonthOptions();
+    applyCatalogFilters();
+  }
+
+  function gateErrorMessage(err) {
+    if (err && err.kind === 'decrypt') return '密码不正确，请检查后重试';
+    if (err && err.kind === 'network') return '网络连接失败，请检查网络后重试';
+    if (err && err.message) return err.message;
+    return '解锁失败，请稍后重试';
+  }
+
+  async function unlockByPassword(pw) {
+    const btn = document.getElementById('unlockBtn');
+    const remember = document.getElementById('rememberChk').checked;
+    btn.disabled = true;
+    setGateMsg('正在验证密码并解密目录…', true);
+    try {
+      const key = await deriveKeyFromPassword(pw);
+      const cat = await loadEncrypted('data/catalog.bin', key);
+      cryptoKey = key;
+      catalog = cat;
+      await saveKey(key, remember);
+      enterApp();
+    } catch (err) {
+      showGate(gateErrorMessage(err), err && err.kind !== 'decrypt');
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function tryAutoUnlock() {
+    let raw = null;
+    try { raw = sessionStorage.getItem(KEY_STORAGE) || localStorage.getItem(KEY_STORAGE); } catch (e) {}
+    if (!raw) { showGate('', true); return; }
+    setGateMsg('正在使用本机已存密钥自动解锁…', true);
+    try {
+      const jwk = JSON.parse(raw);
+      const key = await crypto.subtle.importKey('jwk', jwk, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+      const cat = await loadEncrypted('data/catalog.bin', key); // 实测解密验证
+      cryptoKey = key;
+      catalog = cat;
+      enterApp();
+    } catch (err) {
+      if (err && err.kind === 'decrypt') {
+        clearSavedKey();
+        showGate('本机保存的密码已失效，请重新输入密码', false);
+      } else {
+        showGate(gateErrorMessage(err), true);
+      }
+    }
+  }
+
+  document.getElementById('pwForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const pw = document.getElementById('pwInput').value;
+    if (!pw) { setGateMsg('请输入密码', false); return; }
+    unlockByPassword(pw);
+  });
+
+  document.getElementById('logoutBtn').addEventListener('click', () => {
+    clearSavedKey();
+    location.reload();
+  });
+
+  // ---------- 目录渲染（分批 50 张） ----------
+  const PAGE_SIZE = 50;
+  let filteredItems = [];
+  let shownCount = 0;
+  let currentSearchQuery = '';
+
+  function renderCatalogInfo() {
+    const info = document.getElementById('infoBar');
+    info.textContent = '';
+    const line1 = document.createElement('div');
+    line1.textContent = (catalog.site_title || '讲稿整理阅读库') + ' · 共 ' + (catalog.count != null ? catalog.count : catalog.items.length) + ' 篇 · 数据整理时间 ' + (catalog.synced_at || '未知');
+    const line2 = document.createElement('div');
+    line2.textContent = '文本整理自公开网络语料库，仅作个人阅读';
+    info.appendChild(line1);
+    info.appendChild(line2);
+  }
+
+  function monthOf(it) {
+    const d = (it.date || '').trim();
+    const m = d.match(/^(\d{4}-\d{2})/);
+    return m ? m[1] : '未标日期';
+  }
+
+  function initMonthOptions() {
+    const sel = document.getElementById('monthFilter');
+    const cur = sel.value;
+    const months = new Set();
+    let hasNone = false;
+    for (const it of catalog.items) {
+      const m = monthOf(it);
+      if (m === '未标日期') hasNone = true; else months.add(m);
+    }
+    const sorted = Array.from(months).sort().reverse();
+    sel.textContent = '';
+    const optAll = document.createElement('option');
+    optAll.value = 'all'; optAll.textContent = '全部月份';
+    sel.appendChild(optAll);
+    for (const m of sorted) {
+      const o = document.createElement('option'); o.value = m; o.textContent = m;
+      sel.appendChild(o);
+    }
+    if (hasNone) {
+      const o = document.createElement('option'); o.value = '未标日期'; o.textContent = '未标日期';
+      sel.appendChild(o);
+    }
+    if (cur) sel.value = cur;
+  }
+
+  function createCard(item, opts) {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.setAttribute('data-vid', item.vid);
+    const target = opts && opts.searchQuery
+      ? ('read.html?id=' + encodeURIComponent(item.vid) + '&q=' + encodeURIComponent(opts.searchQuery))
+      : ('read.html?id=' + encodeURIComponent(item.vid));
+    card.addEventListener('click', e => {
+      if (e.target.closest('a')) return;
+      location.href = target;
+    });
+
+    const head = document.createElement('div');
+    head.className = 'card-head';
+    const num = document.createElement('span');
+    num.className = 'card-num';
+    num.textContent = String((item.idx != null ? item.idx : 0) + 1).padStart(2, '0');
+    const h3 = document.createElement('h3');
+    h3.className = 'card-title';
+    h3.textContent = item.title || '(无标题)';
+    head.appendChild(num);
+    head.appendChild(h3);
+
+    const meta = document.createElement('div');
+    meta.className = 'card-meta';
+    const parts = [];
+    parts.push(item.date ? item.date : '未标日期');
+    parts.push(typeLabel(item.tab));
+    if (item.duration) parts.push('时长 ' + fmtDuration(item.duration));
+    if (item.chars != null) parts.push('约 ' + Number(item.chars).toLocaleString('zh-CN') + ' 字');
+    meta.textContent = parts.join(' · ');
+
+    if (item.url) {
+      meta.appendChild(document.createTextNode(' '));
+      const a = document.createElement('a');
+      a.className = 'src-link';
+      a.href = item.url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.textContent = '原片 ↗';
+      meta.appendChild(a);
+    }
+
+    card.appendChild(head);
+    card.appendChild(meta);
+    return card;
+  }
+
+  function applyCatalogFilters() {
+    const m = document.getElementById('monthFilter').value || 'all';
+    const t = document.getElementById('typeFilter').value || 'all';
+    const kw = document.getElementById('titleFilter').value.trim().toLowerCase();
+    filteredItems = catalog.items.filter(it => {
+      if (m !== 'all' && monthOf(it) !== m) return false;
+      if (t !== 'all' && (it.tab || 'videos') !== t) return false;
+      if (kw) {
+        const hay = ((it.title || '') + ' ' + (it.date || '')).toLowerCase();
+        if (!hay.includes(kw)) return false;
+      }
+      return true;
+    });
+    shownCount = 0;
+    document.getElementById('catalogList').textContent = '';
+    renderMoreCatalog();
+  }
+
+  function renderMoreCatalog() {
+    const list = document.getElementById('catalogList');
+    const end = Math.min(shownCount + PAGE_SIZE, filteredItems.length);
+    const frag = document.createDocumentFragment();
+    for (let i = shownCount; i < end; i++) {
+      frag.appendChild(createCard(filteredItems[i]));
+    }
+    list.appendChild(frag);
+    shownCount = end;
+    document.getElementById('catalogMeta').textContent =
+      '目录筛选结果：共 ' + filteredItems.length + ' 篇' + (filteredItems.length !== catalog.items.length ? '（全库共 ' + catalog.items.length + ' 篇）' : '');
+    const btn = document.getElementById('loadMoreBtn');
+    if (shownCount < filteredItems.length) {
+      btn.hidden = false;
+      btn.textContent = '加载更多（已显示 ' + shownCount + ' / 共 ' + filteredItems.length + ' 篇）';
+    } else {
+      btn.hidden = true;
+      if (filteredItems.length === 0) {
+        document.getElementById('catalogMeta').textContent = '没有符合当前筛选条件的讲稿，请调整月份、类型或标题关键词';
+      }
+    }
+  }
+
+  document.getElementById('monthFilter').addEventListener('change', applyCatalogFilters);
+  document.getElementById('typeFilter').addEventListener('change', applyCatalogFilters);
+  document.getElementById('titleFilter').addEventListener('input', applyCatalogFilters);
+  document.getElementById('loadMoreBtn').addEventListener('click', renderMoreCatalog);
+  document.getElementById('backCatalogBtn').addEventListener('click', () => {
+    searchSeq++;
+    document.getElementById('searchView').hidden = true;
+    document.getElementById('catalogView').hidden = false;
+    document.getElementById('searchStatus').textContent = '';
+    document.getElementById('searchBtn').disabled = false;
+  });
+
+  // ---------- 全站全文搜索 ----------
+  function highlightSubstrings(text, needles) {
+    const box = document.createDocumentFragment();
+    const clean = needles.filter(Boolean).map(s => s.toLowerCase());
+    if (!clean.length) { box.textContent = text; return box; }
+    // 长的优先匹配，避免短词切碎长词
+    clean.sort((a, b) => b.length - a.length);
+    const escaped = clean.map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    const re = new RegExp('(' + escaped.join('|') + ')', 'gi');
+    const parts = text.split(re);
+    parts.forEach((p, i) => {
+      if (!p) return;
+      if (i % 2 === 1) {
+        const m = document.createElement('mark');
+        m.textContent = p;
+        box.appendChild(m);
+      } else {
+        box.appendChild(document.createTextNode(p));
+      }
+    });
+    return box;
+  }
+
+  function buildSnippet(article, terms, tokens) {
+    const paras = (article && article.paragraphs) || [];
+    // 高亮候选：原查询词项（非空）+ 长度>=2 的查询 token，长词优先
+    const needles = [];
+    const seen = new Set();
+    for (const s of terms.concat(tokens.filter(t => t.length >= 2 || terms.length === 1))) {
+      const k = s.toLowerCase();
+      if (k && !seen.has(k)) { seen.add(k); needles.push(s); }
+    }
+    needles.sort((a, b) => b.length - a.length);
+    const lowers = needles.map(s => s.toLowerCase());
+
+    for (const p of paras) {
+      const txt = (p && p.text) || '';
+      const low = txt.toLowerCase();
+      let firstPos = -1, firstLen = 0;
+      for (const nd of lowers) {
+        const pos = low.indexOf(nd);
+        if (pos !== -1 && (firstPos === -1 || pos < firstPos)) { firstPos = pos; firstLen = nd.length; }
+      }
+      if (firstPos !== -1) {
+        const start = Math.max(0, firstPos - 35);
+        const end = Math.min(txt.length, firstPos + firstLen + 35);
+        const prefix = start > 0 ? '…' : '';
+        const suffix = end < txt.length ? '…' : '';
+        const frag = document.createDocumentFragment();
+        if (prefix) frag.appendChild(document.createTextNode(prefix));
+        frag.appendChild(highlightSubstrings(txt.slice(start, end), needles));
+        if (suffix) frag.appendChild(document.createTextNode(suffix));
+        return frag;
+      }
+    }
+    // 跨词组合或段落拆分时退化为首段
+    if (paras[0] && paras[0].text) {
+      const t = paras[0].text.slice(0, 80);
+      return highlightSubstrings(paras[0].text.length > 80 ? t + '…' : t, needles);
+    }
+    return document.createTextNode('');
+  }
+
+  async function runFullSearch() {
+    const q = document.getElementById('searchInput').value.trim();
+    const statusEl = document.getElementById('searchStatus');
+    if (!q) {
+      statusEl.textContent = '请输入关键词再搜索';
+      statusEl.className = 'status-line';
+      return;
+    }
+    const { terms, tokens } = parseQuery(q);
+    if (!tokens.length) {
+      statusEl.textContent = '关键词过短或无法识别：汉字可输单字，英文/数字请至少 2 个字符';
+      return;
+    }
+    const mySeq = ++searchSeq;
+    const btn = document.getElementById('searchBtn');
+    btn.disabled = true;
+    statusEl.textContent = '正在检索索引…';
+    document.getElementById('searchView').hidden = false;
+    document.getElementById('catalogView').hidden = true;
+    document.getElementById('searchResultCount').textContent = '正在检索索引…';
+    document.getElementById('searchDetailStatus').textContent = '';
+    document.getElementById('searchList').textContent = '';
+    document.getElementById('searchEmpty').hidden = true;
+    currentSearchQuery = q;
+
+    try {
+      // 1. 按桶分组，同桶只拉一次
+      const bucketIds = new Set();
+      const tokenB = new Map();
+      await runPool(tokens, 8, async tk => {
+        const b = await bucketIdOf(tk);
+        tokenB.set(tk, b);
+        bucketIds.add(b);
+      });
+      await runPool(Array.from(bucketIds), 6, async b => { await getBucket(b); });
+      if (mySeq !== searchSeq) return;
+      statusEl.textContent = '正在比对结果…';
+
+      // 2. 求所有 token 倒排列表交集（若某 token 不存在则直接空）
+      const lists = await Promise.all(tokens.map(async tk => {
+        const obj = await getBucket(tokenB.get(tk)) || {};
+        const arr = obj[tk];
+        return Array.isArray(arr) ? arr : [];
+      }));
+      lists.sort((a, b) => a.length - b.length);
+      let hitSet = new Set(lists[0]);
+      for (let i = 1; i < lists.length && hitSet.size > 0; i++) {
+        const s = new Set(lists[i]);
+        for (const v of hitSet) if (!s.has(v)) hitSet.delete(v);
+      }
+      // 按 catalog 顺序（日期倒序）排列
+      const results = catalog.items.filter(it => hitSet.has(it.idx));
+
+      document.getElementById('searchResultCount').textContent = '共找到 ' + results.length + ' 篇相关讲稿';
+      statusEl.textContent = '检索完成';
+      const detail = document.getElementById('searchDetailStatus');
+      const listEl = document.getElementById('searchList');
+      listEl.textContent = '';
+
+      if (results.length === 0) {
+        const empty = document.getElementById('searchEmpty');
+        empty.hidden = false;
+        empty.textContent = terms.length > 1
+          ? '未找到同时包含全部关键词的文章，可尝试减少关键词或换词。'
+          : '没有找到包含该关键词的讲稿，可尝试缩短词组或换用其他说法。';
+        return;
+      }
+      detail.textContent = '关键词：' + q + ' · 点击任意卡片进入阅读';
+
+      // 先渲染全部结果卡片（立即可见、可点击），后台补前 15 篇摘要
+      const snippetTargets = [];
+      results.forEach((it, i) => {
+        const card = createCard(it, { searchQuery: q });
+        let snipBox = null;
+        if (i < 15) {
+          snipBox = document.createElement('div');
+          snipBox.className = 'snippet';
+          snipBox.hidden = true;
+          card.appendChild(snipBox);
+          snippetTargets.push({ item: it, box: snipBox });
+        }
+        listEl.appendChild(card);
+      });
+
+      detail.textContent = '关键词：' + q + ' · 正在加载命中摘要（前 ' + Math.min(15, results.length) + ' 篇）…';
+      let doneCount = 0;
+      await runPool(snippetTargets, 4, async t => {
+        try {
+          const art = await getArticle(t.item.vid);
+          if (mySeq !== searchSeq) return;
+          const frag = buildSnippet(art, terms, tokens);
+          t.box.textContent = '';
+          t.box.appendChild(frag);
+          t.box.hidden = false;
+        } catch (e) { /* 单篇摘要拉取失败不阻塞列表 */ }
+        doneCount++;
+        if (mySeq === searchSeq && doneCount < snippetTargets.length) {
+          detail.textContent = '关键词：' + q + ' · 摘要加载中（' + doneCount + ' / ' + snippetTargets.length + '）…';
+        }
+      });
+      if (mySeq === searchSeq) {
+        detail.textContent = '关键词：' + q + ' · 点击卡片进入阅读（自动高亮关键词）';
+      }
+    } catch (err) {
+      if (mySeq !== searchSeq) return;
+      document.getElementById('searchResultCount').textContent = '检索失败';
+      detailSafeText('检索索引时出错：' + (err && err.message ? err.message : '未知错误') + '，请重试');
+    } finally {
+      if (mySeq === searchSeq) btn.disabled = false;
+    }
+  }
+
+  function detailSafeText(t) {
+    document.getElementById('searchDetailStatus').textContent = t;
+  }
+
+  document.getElementById('searchBtn').addEventListener('click', runFullSearch);
+  document.getElementById('searchInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); runFullSearch(); }
+  });
+
+  tryAutoUnlock();
+})();
+</script>
+</body>
+</html>

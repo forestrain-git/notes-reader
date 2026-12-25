@@ -1,0 +1,7 @@
+.env.local
+__pycache__/
+*.pyc
+tests_frontend/fixtures/
+tests_frontend/*.png
+tests_frontend/qc_summary.json
+upstream_cache/

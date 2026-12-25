@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="paper">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>讲稿整理阅读库</title>
+<style>
+  :root {
+    --bg: #f6f2ea;
+    --surface: #fffdf8;
+    --surface-2: #efe9dc;
+    --text: #22262c;
+    --muted: #6c7078;
+    --accent: #8c2d2d;
+    --accent-soft: rgba(140, 45, 45, 0.09);
+    --border: rgba(0,0,0,0.09);
+    --shadow: 0 2px 16px rgba(0,0,0,0.05);
+    --font-size: 18px;
+    --line-height: 1.92;
+  }
+  [data-theme="white"] {
+    --bg: #ffffff; --surface: #fafafa; --surface-2: #f1f3f5;
+    --text: #1f2328; --muted: #6a737d; --accent: #9b2226;
+    --accent-soft: rgba(155,34,38,0.07); --border: rgba(0,0,0,0.08);
+    --shadow: 0 1px 8px rgba(0,0,0,0.04);
+  }
+  [data-theme="dark"] {
+    --bg: #17191d; --surface: #20232a; --surface-2: #2a2e37;
+    --text: #e6e4df; --muted: #9a9ea8; --accent: #e07a5f;
+    --accent-soft: rgba(224,122,95,0.13); --border: rgba(255,255,255,0.09);
+    --shadow: none;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { scroll-behavior: smooth; scroll-padding-top: 76px; -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    line-height: var(--line-height); transition: background .2s, color .2s;
+  }
+  button, input, select { font-family: inherit; }
+  #progress-bar { position: fixed; top: 0; left: 0; height: 3px; width: 0%; background: var(--accent); z-index: 100; transition: width .1s linear; }
+
+  .toolbar {
+    position: sticky; top: 0; z-index: 90;
+    background: color-mix(in srgb, var(--bg) 90%, transparent);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+  }
+  .toolbar-inner {
+    max-width: 960px; margin: 0 auto; padding: 8px 16px;
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  .tb-btn, .tb-select {
+    background: var(--surface); color: var(--text); border: 1px solid var(--border);
+    border-radius: 7px; padding: 5px 10px; font-size: 13px; cursor: pointer; line-height: 1.4;
+    min-height: 32px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .tb-btn:hover, .tb-select:hover { background: var(--accent-soft); border-color: var(--accent); }
+  .tb-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .tb-sep { width: 1px; height: 20px; background: var(--border); margin: 0 2px; }
+  .search-wrap { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+  #searchInput {
+    width: 150px; padding: 5px 9px; font-size: 13px; border-radius: 7px;
+    border: 1px solid var(--border); background: var(--surface); color: var(--text); min-height: 32px;
+  }
+  #searchCount { font-size: 12px; color: var(--muted); min-width: 44px; text-align: right; }
+  .search-nav { display: flex; gap: 2px; }
+  mark.search-hit { background: #ffe08a; color: #111; padding: 0 1px; border-radius: 2px; }
+  mark.search-hit.current { background: #ff9f1c; outline: 2px solid var(--accent); }
+
+  /* 密码门 */
+  .gate-wrap { max-width: 420px; margin: 0 auto; padding: 11vh 20px 40px; }
+  .gate-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 30px 26px; box-shadow: var(--shadow);
+  }
+  .gate-card h2 {
+    font-family: "Songti SC","STSong","SimSun","Noto Serif CJK SC",serif;
+    font-size: 23px; margin: 0 0 8px; text-align: center;
+  }
+  .gate-sub { text-align: center; color: var(--muted); font-size: 13.5px; margin: 0 0 24px; }
+  .gate-label { display: block; font-size: 13.5px; color: var(--muted); margin-bottom: 6px; }
+  .pw-input {
+    width: 100%; padding: 11px 13px; font-size: 16px; border-radius: 9px;
+    border: 1px solid var(--border); background: #fff; color: #22262c; min-height: 46px;
+  }
+  .remember-row { display: flex; align-items: center; gap: 7px; margin: 14px 0 18px; font-size: 13.5px; color: var(--muted); cursor: pointer; }
+  .remember-row input { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }
+  .btn-primary-lg {
+    width: 100%; min-height: 46px; font-size: 15.5px; font-weight: 600;
+    background: var(--accent); color: #fff; border: 1px solid var(--accent); border-radius: 8px; cursor: pointer;
+  }
+  .btn-primary-lg:disabled { opacity: .6; cursor: default; }
+  .gate-msg { margin-top: 14px; font-size: 13.5px; min-height: 22px; text-align: center; color: var(--accent); line-height: 1.5; }
+  .gate-msg.info { color: var(--muted); }
+  .gate-links { margin-top: 12px; text-align: center; font-size: 13.5px; }
+  .gate-links a { color: var(--accent); text-decoration: none; }
+
+  /* 正文排版 */
+  .container { max-width: 780px; margin: 0 auto; padding: 0 22px; }
+  .hero { padding: 40px 0 26px; border-bottom: 1px solid var(--border); margin-bottom: 28px; }
+  .kicker { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; letter-spacing: .08em; color: var(--accent); font-weight: 600; margin-bottom: 14px; }
+  .kicker::before { content: ""; width: 22px; height: 2px; background: var(--accent); display: inline-block; }
+  h1.title {
+    font-family: "Songti SC", "STSong", "SimSun", "Noto Serif CJK SC", serif;
+    font-size: 33px; line-height: 1.38; margin: 0 0 16px; font-weight: 700; letter-spacing: 0.01em;
+    overflow-wrap: anywhere;
+  }
+  .meta-grid { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13.5px; color: var(--muted); margin-bottom: 18px; }
+  .meta-grid strong { color: var(--text); font-weight: 600; }
+  .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .btn-primary {
+    display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
+    background: var(--accent); color: #fff; padding: 8px 15px; border-radius: 8px; font-size: 14px; font-weight: 500;
+  }
+  .btn-primary:hover { filter: brightness(1.08); }
+  .btn-ghost {
+    display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
+    background: var(--surface); color: var(--text); border: 1px solid var(--border);
+    padding: 8px 14px; border-radius: 8px; font-size: 14px;
+  }
+  article.body { font-size: var(--font-size); line-height: var(--line-height); }
+  article.body p {
+    margin: 0 0 1.25em; text-align: justify; text-justify: inter-ideograph;
+    overflow-wrap: break-word; line-height: 1.88;
+  }
+  .ts-chip {
+    display: none; font-family: sans-serif; font-size: 12px; font-weight: 400;
+    color: var(--muted); text-decoration: none; background: var(--surface-2);
+    padding: 1px 6px; border-radius: 4px; margin-left: 8px; vertical-align: middle;
+    white-space: nowrap; line-height: 1.4;
+  }
+  body.show-ts .ts-chip { display: inline-block; }
+  .ts-chip:hover { color: var(--accent); background: var(--accent-soft); }
+
+  .notes-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 20px 22px; margin: 36px 0 24px; font-size: 13.5px; color: var(--muted); line-height: 1.85;
+  }
+  .notes-card h3 { margin: 0 0 10px; font-size: 15px; color: var(--text); }
+  .notes-card p { margin: 0 0 8px; }
+  .notes-card a { color: var(--accent); word-break: break-all; }
+  footer.page-foot { text-align: center; color: var(--muted); font-size: 12.5px; padding: 0 0 44px; }
+  #toTop {
+    position: fixed; right: 18px; bottom: 22px; width: 42px; height: 42px; border-radius: 50%;
+    background: var(--surface); color: var(--text); border: 1px solid var(--border); box-shadow: var(--shadow);
+    cursor: pointer; font-size: 18px; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 80;
+  }
+  #toTop.visible { opacity: 1; pointer-events: auto; }
+
+  @media (max-width: 640px) {
+    html { scroll-padding-top: 132px; }
+    .container { padding: 0 18px; max-width: 100%; }
+    .hero { padding: 24px 0 20px; margin-bottom: 20px; }
+    .kicker { font-size: 11.5px; margin-bottom: 10px; }
+    h1.title { font-size: 24px; line-height: 1.4; margin-bottom: 12px; }
+    .meta-grid { gap: 6px 14px; font-size: 13px; margin-bottom: 16px; }
+    .hero-actions { gap: 8px; }
+    .btn-primary, .btn-ghost { font-size: 13.5px; padding: 9px 12px; min-height: 34px; }
+    .toolbar-inner { padding: 7px 12px; gap: 6px; }
+    .tb-btn, .tb-select { padding: 6px 10px; font-size: 13px; min-height: 34px; }
+    .search-wrap { width: 100%; margin-left: 0; order: 20; }
+    #searchInput { flex: 1; width: auto; min-width: 0; min-height: 34px; font-size: 14px; }
+    article.body p { text-align: left; margin-bottom: 1.15em; text-justify: auto; line-height: 1.88; }
+    .ts-chip { font-size: 11.5px; padding: 2px 7px; margin-left: 6px; }
+    .notes-card { padding: 16px 16px; font-size: 13px; margin: 28px 0 20px; overflow-wrap: anywhere; }
+  }
+</style>
+</head>
+<body>
+<div id="progress-bar"></div>
+
+<div class="toolbar" id="toolbar" hidden>
+  <div class="toolbar-inner">
+    <button class="tb-btn" id="fontMinus" title="减小字号" type="button">A−</button>
+    <button class="tb-btn" id="fontPlus" title="增大字号" type="button">A+</button>
+    <select class="tb-select" id="themeSelect" title="背景主题" aria-label="背景主题">
+      <option value="paper">纸感米色</option>
+      <option value="white">纯白</option>
+      <option value="dark">夜间深色</option>
+    </select>
+    <button class="tb-btn" id="toggleTs" type="button" title="显示/隐藏每段原稿时间点">时间点</button>
+    <a class="tb-btn" href="index.html">返回目录</a>
+    <button class="tb-btn" id="logoutBtn" type="button" title="清除本机保存的密钥">退出</button>
+    <div class="search-wrap">
+      <input type="search" id="searchInput" placeholder="本页搜索…" aria-label="本页搜索">
+      <span id="searchCount"></span>
+      <div class="search-nav">
+        <button class="tb-btn" id="prevHit" type="button" title="上一处">↑</button>
+        <button class="tb-btn" id="nextHit" type="button" title="下一处">↓</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 密码门 -->
+<div class="gate-wrap" id="gateView">
+  <div class="gate-card">
+    <h2>讲稿整理阅读库</h2>
+    <p class="gate-sub">输入密码解锁本篇讲稿</p>
+    <form id="pwForm" autocomplete="off">
+      <label class="gate-label" for="pwInput">访问密码</label>
+      <input class="pw-input" type="password" id="pwInput" placeholder="请输入密码" autocomplete="current-password" required>
+      <label class="remember-row">
+        <input type="checkbox" id="rememberChk" checked>
+        <span>在本机记住密码（下次自动解锁）</span>
+      </label>
+      <button class="btn-primary-lg" type="submit" id="unlockBtn">解锁并阅读</button>
+    </form>
+    <div class="gate-msg" id="gateMsg" role="alert"></div>
+    <div class="gate-links"><a href="index.html">返回总目录</a></div>
+  </div>
+</div>
+
+<div class="container" id="articleView" hidden>
+  <header class="hero">
+    <div class="kicker">讲稿整理阅读库 · 全文阅读</div>
+    <h1 class="title" id="artTitle"></h1>
+    <div class="meta-grid" id="artMeta"></div>
+    <div class="hero-actions" id="artActions">
+      <a class="btn-primary" id="origVideoBtn" href="#" target="_blank" rel="noopener noreferrer">▶ 打开原视频</a>
+      <a class="btn-ghost" href="index.html">返回总目录</a>
+      <a class="btn-ghost" href="#notes">来源与说明</a>
+    </div>
+  </header>
+
+  <article class="body" id="articleBody"></article>
+
+  <aside class="notes-card" id="notes">
+    <h3>来源与校对说明</h3>
+    <p>本篇来自公开 YouTube 直播自动字幕整理稿，已按规则合并段落并自动校正常见专名错字。文字中的个别识别错字与讲述者个人指控未经独立核实，仅为阅读排版整理，不代表整理方立场。</p>
+    <p id="notesLinkWrap">原视频链接：<a id="notesLink" href="#" target="_blank" rel="noopener noreferrer"></a></p>
+  </aside>
+
+  <footer class="page-foot">讲稿整理阅读库 · 单文件自包含、无外部依赖</footer>
+</div>
+
+<button id="toTop" type="button" title="回到顶部" aria-label="回到顶部">↑</button>
+
+<script>
+(function() {
+  'use strict';
+  const KEY_STORAGE = 'dlw_reader_key_jwk';
+  const enc = new TextEncoder();
+  let cryptoKey = null;
+  let config = null;
+
+  const params = new URLSearchParams(location.search);
+  const vid = params.get('id') || '';
+  const urlQ = params.get('q') || '';
+  const urlT = params.get('t');
+  const rawHash = location.hash ? decodeURIComponent(location.hash.slice(1)) : '';
+
+  // ---------- 字号与主题 ----------
+  const root = document.documentElement;
+  const body = document.body;
+  const FONT_KEY = 'dlw_chip_font';
+  const THEME_KEY = 'dlw_chip_theme';
+  const sizes = [15, 16, 17, 18, 20, 22, 24];
+  const defaultIdx = window.innerWidth <= 640 ? 2 : 3;
+  let fontIdx = parseInt(localStorage.getItem(FONT_KEY) || String(defaultIdx), 10);
+  if (isNaN(fontIdx) || fontIdx < 0 || fontIdx >= sizes.length) fontIdx = defaultIdx;
+  function applyFont() {
+    root.style.setProperty('--font-size', sizes[fontIdx] + 'px');
+    try { localStorage.setItem(FONT_KEY, String(fontIdx)); } catch (e) {}
+  }
+  applyFont();
+  document.getElementById('fontMinus').onclick = () => { if (fontIdx > 0) { fontIdx--; applyFont(); } };
+  document.getElementById('fontPlus').onclick = () => { if (fontIdx < sizes.length - 1) { fontIdx++; applyFont(); } };
+
+  const themeSel = document.getElementById('themeSelect');
+  const savedTheme = localStorage.getItem(THEME_KEY) || 'paper';
+  root.setAttribute('data-theme', savedTheme);
+  themeSel.value = savedTheme;
+  themeSel.onchange = () => {
+    root.setAttribute('data-theme', themeSel.value);
+    try { localStorage.setItem(THEME_KEY, themeSel.value); } catch (e) {}
+  };
+
+  document.getElementById('toggleTs').onclick = (e) => {
+    body.classList.toggle('show-ts');
+    document.getElementById('toggleTs').classList.toggle('active', body.classList.contains('show-ts'));
+  };
+
+  const bar = document.getElementById('progress-bar');
+  const toTop = document.getElementById('toTop');
+  window.addEventListener('scroll', () => {
+    const h = document.documentElement;
+    const max = h.scrollHeight - h.clientHeight;
+    bar.style.width = (max > 0 ? (h.scrollTop / max) * 100 : 0) + '%';
+    toTop.classList.toggle('visible', h.scrollTop > 600);
+  }, { passive: true });
+  toTop.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  // ---------- 加解密 ----------
+  function hexToBytes(hex) {
+    const clean = hex.replace(/\s+/g, '');
+    const out = new Uint8Array(clean.length / 2);
+    for (let i = 0; i < out.length; i++) out[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16);
+    return out;
+  }
+  function fmtDuration(sec) {
+    sec = Math.max(0, Math.floor(Number(sec) || 0));
+    const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    const pad = n => String(n).padStart(2, '0');
+    return h > 0 ? (h + ':' + pad(m) + ':' + pad(s)) : (pad(m) + ':' + pad(s));
+  }
+  function fmtTs(sec) {
+    sec = Math.max(0, Math.floor(Number(sec) || 0));
+    return String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
+  }
+
+  async function fetchConfig() {
+    if (config) return config;
+    let resp;
+    try { resp = await fetch('data/config.json'); }
+    catch (e) { const err = new Error('网络连接失败，请检查网络后重试'); err.kind = 'network'; throw err; }
+    if (!resp.ok) { const err = new Error('无法读取站点配置（HTTP ' + resp.status + '）'); err.kind = 'http'; throw err; }
+    config = await resp.json();
+    return config;
+  }
+
+  async function deriveKeyFromPassword(pw) {
+    const cfg = await fetchConfig();
+    const baseKey = await crypto.subtle.importKey('raw', enc.encode(pw), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey(
+      { name: 'PBKDF2', salt: hexToBytes(cfg.salt_hex), iterations: cfg.iterations || 210000, hash: 'SHA-256' },
+      baseKey, { name: 'AES-GCM', length: 256 }, true, ['decrypt']
+    );
+  }
+
+  async function loadEncrypted(url, key) {
+    let resp;
+    try { resp = await fetch(url); }
+    catch (e) { const err = new Error('网络连接失败，请检查网络后重试'); err.kind = 'network'; throw err; }
+    if (!resp.ok) {
+      const err = new Error('数据文件加载失败（HTTP ' + resp.status + '）');
+      err.kind = 'http'; err.status = resp.status;
+      throw err;
+    }
+    const buf = new Uint8Array(await resp.arrayBuffer());
+    let gzBuf;
+    try {
+      gzBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.slice(0, 12) }, key, buf.slice(12));
+    } catch (e) {
+      const err = new Error('密码不正确，请检查后重试');
+      err.kind = 'decrypt';
+      throw err;
+    }
+    const stream = new Response(gzBuf).body.pipeThrough(new DecompressionStream('gzip'));
+    const text = await new Response(stream).text();
+    return JSON.parse(text);
+  }
+
+  function targetUrl() {
+    return vid ? ('data/p/' + encodeURIComponent(vid) + '.bin') : 'data/catalog.bin';
+  }
+
+  async function saveKey(key, remember) {
+    const jwk = await crypto.subtle.exportKey('jwk', key);
+    const s = JSON.stringify(jwk);
+    sessionStorage.setItem(KEY_STORAGE, s);
+    if (remember) localStorage.setItem(KEY_STORAGE, s);
+    else localStorage.removeItem(KEY_STORAGE);
+  }
+  function clearSavedKey() {
+    try { sessionStorage.removeItem(KEY_STORAGE); } catch (e) {}
+    try { localStorage.removeItem(KEY_STORAGE); } catch (e) {}
+  }
+
+  function setGateMsg(text, isInfo) {
+    const el = document.getElementById('gateMsg');
+    el.textContent = text || '';
+    el.classList.toggle('info', !!isInfo);
+  }
+  function showGate(msg, isInfo) {
+    document.getElementById('articleView').hidden = true;
+    document.getElementById('toolbar').hidden = true;
+    document.getElementById('gateView').hidden = false;
+    document.getElementById('unlockBtn').disabled = false;
+    if (msg !== undefined) setGateMsg(msg, isInfo);
+  }
+  function gateErrorMessage(err) {
+    if (err && err.kind === 'decrypt') return '密码不正确，请检查后重试';
+    if (err && err.status === 404) return '未找到该篇讲稿数据（HTTP 404），请检查链接是否有效';
+    if (err && err.kind === 'network') return '网络连接失败，请检查网络后重试';
+    if (err && err.message) return err.message;
+    return '解锁失败，请稍后重试';
+  }
+
+  // ---------- 渲染正文 ----------
+  function renderArticle(data) {
+    document.title = (data.title || '讲稿整理阅读库') + '｜讲稿整理阅读库';
+    document.getElementById('artTitle').textContent = data.title || '(无标题)';
+    const meta = document.getElementById('artMeta');
+    meta.textContent = '';
+    const fields = [];
+    if (data.date) fields.push(['发布日期', data.date]);
+    fields.push(['时长', fmtDuration(data.duration)]);
+    const chars = Number(data.chars != null ? data.chars : (data.paragraphs || []).reduce((a, p) => a + ((p.text || '').length), 0));
+    fields.push(['正文', chars.toLocaleString('zh-CN') + ' 字 · 约 ' + Math.max(1, Math.round(chars / 450)) + ' 分钟读完']);
+    for (const [k, v] of fields) {
+      const span = document.createElement('span');
+      span.appendChild(document.createTextNode(k + ' '));
+      const st = document.createElement('strong');
+      st.textContent = v;
+      span.appendChild(st);
+      meta.appendChild(span);
+    }
+    const baseUrl = (data.url || '').split('&t=')[0].split('?t=')[0];
+    const vbtn = document.getElementById('origVideoBtn');
+    vbtn.href = baseUrl || '#';
+    const nlink = document.getElementById('notesLink');
+    nlink.href = baseUrl || '#';
+    nlink.textContent = baseUrl || '（无链接）';
+
+    const art = document.getElementById('articleBody');
+    art.textContent = '';
+    (data.paragraphs || []).forEach(p => {
+      const t = Math.max(0, parseInt(p.t, 10) || 0);
+      const pe = document.createElement('p');
+      pe.setAttribute('data-start', String(t));
+      pe.appendChild(document.createTextNode(p.text || ''));
+      if (baseUrl && data.has_ts !== false) {
+        const link = baseUrl + (baseUrl.includes('?') ? '&' : '?') + 't=' + t + 's';
+        const a = document.createElement('a');
+        a.className = 'ts-chip';
+        a.href = link;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.title = '在原视频中打开此段（' + fmtTs(t) + '）';
+        a.textContent = '▶ ' + fmtTs(t);
+        pe.appendChild(a);
+      }
+      art.appendChild(pe);
+    });
+
+    document.getElementById('gateView').hidden = true;
+    document.getElementById('articleView').hidden = false;
+    document.getElementById('toolbar').hidden = false;
+
+    // 处理 URL 带入的搜索词 / 时间点 / hash
+    if (urlQ) {
+      const input = document.getElementById('searchInput');
+      input.value = urlQ;
+      doSearch(urlQ, true);
+    } else if (urlT !== null && !isNaN(parseFloat(urlT))) {
+      const targetSec = parseFloat(urlT);
+      let best = null;
+      document.querySelectorAll('#articleBody p').forEach(pe => {
+        if (parseFloat(pe.getAttribute('data-start')) <= targetSec) best = pe;
+      });
+      if (best) setTimeout(() => best.scrollIntoView({ block: 'center', behavior: 'smooth' }), 60);
+    } else if (rawHash) {
+      const el = document.getElementById(rawHash);
+      if (el) setTimeout(() => el.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60);
+    }
+  }
+
+  async function verifyAndRender(key, remember, persist) {
+    const data = await loadEncrypted(targetUrl(), key); // 解密成功即证明密码对
+    cryptoKey = key;
+    if (persist) await saveKey(key, remember);
+    renderArticle(data);
+  }
+
+  async function unlockByPassword(pw) {
+    const btn = document.getElementById('unlockBtn');
+    btn.disabled = true;
+    setGateMsg('正在验证密码并解密正文…', true);
+    try {
+      const key = await deriveKeyFromPassword(pw);
+      await verifyAndRender(key, document.getElementById('rememberChk').checked, true);
+    } catch (err) {
+      showGate(gateErrorMessage(err), err && err.kind !== 'decrypt');
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function tryAutoUnlock() {
+    let raw = null;
+    try { raw = sessionStorage.getItem(KEY_STORAGE) || localStorage.getItem(KEY_STORAGE); } catch (e) {}
+    if (!raw) {
+      setGateMsg(vid ? '' : '链接缺少 id 参数，请从总目录选择讲稿', !vid);
+      showGate();
+      return;
+    }
+    setGateMsg('正在使用本机已存密钥自动解锁…', true);
+    try {
+      const jwk = JSON.parse(raw);
+      const key = await crypto.subtle.importKey('jwk', jwk, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+      await verifyAndRender(key, true, false);
+    } catch (err) {
+      if (err && err.kind === 'decrypt') {
+        clearSavedKey();
+        showGate('本机保存的密码已失效，请重新输入密码', false);
+      } else {
+        showGate(gateErrorMessage(err), true);
+      }
+    }
+  }
+
+  document.getElementById('pwForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const pw = document.getElementById('pwInput').value;
+    if (!pw) { setGateMsg('请输入密码', false); return; }
+    unlockByPassword(pw);
+  });
+  document.getElementById('logoutBtn').onclick = () => {
+    clearSavedKey();
+    location.reload();
+  };
+
+  // ---------- 本页全文搜索（TreeWalker 高亮 <mark>） ----------
+  const article = document.getElementById('articleBody');
+  const input = document.getElementById('searchInput');
+  const countEl = document.getElementById('searchCount');
+  let hits = [], curHit = -1;
+
+  function clearHighlights() {
+    article.querySelectorAll('mark.search-hit').forEach(m => {
+      m.replaceWith(document.createTextNode(m.textContent));
+    });
+    article.normalize();
+  }
+  function doSearch(q, immediate) {
+    clearHighlights();
+    hits = []; curHit = -1;
+    q = (q || '').trim();
+    if (!q) { countEl.textContent = ''; return; }
+    // 支持空格分隔多词同时高亮（来自全站搜索跳转）
+    const terms = q.split(/\s+/).filter(Boolean).sort((a, b) => b.length - a.length);
+    const lowers = terms.map(t => t.toLowerCase());
+    const walker = document.createTreeWalker(article, NodeFilter.SHOW_TEXT, {
+      acceptNode: node => node.parentNode.closest('.ts-chip') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT
+    });
+    const textNodes = [];
+    while (walker.nextNode()) textNodes.push(walker.currentNode);
+    textNodes.forEach(node => {
+      const txt = node.nodeValue;
+      const low = txt.toLowerCase();
+      // 找该行所有不重叠命中（长的词优先）
+      const spans = [];
+      let pos = 0;
+      while (pos < txt.length) {
+        let bestPos = -1, bestLen = 0;
+        for (let k = 0; k < lowers.length; k++) {
+          const idx = low.indexOf(lowers[k], pos);
+          if (idx !== -1 && (bestPos === -1 || idx < bestPos || (idx === bestPos && terms[k].length > bestLen))) {
+            bestPos = idx; bestLen = terms[k].length;
+          }
+        }
+        if (bestPos === -1) break;
+        spans.push([bestPos, bestPos + bestLen]);
+        pos = bestPos + bestLen;
+      }
+      if (spans.length) {
+        const frag = document.createDocumentFragment();
+        let last = 0;
+        for (const [s, e] of spans) {
+          if (s > last) frag.appendChild(document.createTextNode(txt.slice(last, s)));
+          const mark = document.createElement('mark');
+          mark.className = 'search-hit';
+          mark.textContent = txt.slice(s, e);
+          frag.appendChild(mark);
+          last = e;
+        }
+        if (last < txt.length) frag.appendChild(document.createTextNode(txt.slice(last)));
+        node.replaceWith(frag);
+      }
+    });
+    hits = Array.from(article.querySelectorAll('mark.search-hit'));
+    countEl.textContent = hits.length ? ('1/' + hits.length) : '0';
+    if (hits.length) goHit(0, immediate);
+  }
+  function goHit(i, immediate) {
+    if (!hits.length) return;
+    if (curHit >= 0 && hits[curHit]) hits[curHit].classList.remove('current');
+    curHit = ((i % hits.length) + hits.length) % hits.length;
+    const el = hits[curHit];
+    el.classList.add('current');
+    el.scrollIntoView({ block: 'center', behavior: immediate ? 'auto' : 'smooth' });
+    countEl.textContent = (curHit + 1) + '/' + hits.length;
+  }
+  let timer;
+  input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => doSearch(input.value, false), 220); });
+  document.getElementById('prevHit').onclick = () => goHit(curHit - 1);
+  document.getElementById('nextHit').onclick = () => goHit(curHit + 1);
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); goHit(e.shiftKey ? curHit - 1 : curHit + 1); }
+  });
+
+  tryAutoUnlock();
+})();
+</script>
+</body>
+</html>
