@@ -109,6 +109,12 @@ def load_corrections() -> list[tuple[str, str]]:
     return sorted(data.items(), key=lambda kv: len(kv[0]), reverse=True)
 
 
+def corrections_hash() -> str:
+    """纠错表内容哈希：纠错表一变，所有篇目都需重算（否则复用旧 .bin 会漏掉新规则）。"""
+    raw = (ROOT / "scripts" / "corrections.json").read_bytes()
+    return hashlib.sha256(raw).hexdigest()
+
+
 # ---------------------------------------------------------------------------
 # HTTP（直连优先、代理兜底、限流优雅降级）
 # ---------------------------------------------------------------------------
@@ -382,6 +388,8 @@ def parse_ts_seconds(line: str):
 
 def clean_line(text: str, corrections: list[tuple[str, str]], counter: list[int]) -> str:
     text = text.strip()
+    # 先繁转简，保证纠错表（简体）能匹配繁体原文（如「帳號」→「帐号」→「账号」）
+    text = t2s(text)
     text = COMMA_HANZI_RE.sub("，", text)
     text = SPACES_RE.sub(" ", text).strip()
     for k, v in corrections:
@@ -572,8 +580,12 @@ def main() -> int:
         plain_dir, ts_dir, manifest_path = find_corpus_dirs(repo_dir)
 
         # 变化篇目 = 新增 + 内容变化；--force 或首次构建时全部视为变化
-        if args.force or not old_plain_hashes:
+        # 纠错表变化时也必须全量重算（复用旧 .bin 会漏掉新纠错规则）
+        corr_changed = state.get("corrections_hash") != corrections_hash()
+        if args.force or not old_plain_hashes or corr_changed:
             changed_vids = None  # None 表示全量
+            if corr_changed and old_plain_hashes:
+                print("增量：纠错表有变化，全量重算", flush=True)
         else:
             new_hashes = scan_plain_hashes(plain_dir)
             changed_vids = {v for v, h in new_hashes.items() if old_plain_hashes.get(v) != h}
@@ -793,6 +805,7 @@ def main() -> int:
         "upstream_commit": upstream_sha,
         "corpus_file_count": len(articles),
         "corrections_applied": prev_corrections + counter[0],
+        "corrections_hash": corrections_hash(),
         "built_at": now_str,
         "builder_version": BUILDER_VERSION,
     }
