@@ -342,6 +342,25 @@ def build_date_map(vids: list[str], zip_dates: dict[str, str], use_api: bool = T
 
 
 # ---------------------------------------------------------------------------
+# 增量构建：只重算新增/内容变化的篇目，其余复用旧 .bin
+# ---------------------------------------------------------------------------
+def scan_plain_hashes(plain_dir: Path) -> dict[str, str]:
+    """返回 {vid: sha256(正文内容)}，用于对比上游拉取前后哪些篇目变了。"""
+    out: dict[str, str] = {}
+    for p in plain_dir.glob("*.txt"):
+        out[extract_vid(p)] = hashlib.sha256(p.read_bytes()).hexdigest()
+    return out
+
+
+def decrypt_bin(path: Path, aesgcm: AESGCM):
+    """解密单个 .bin，返回 JSON 对象。"""
+    b = path.read_bytes()
+    nonce, ct = b[:12], b[12:]
+    gz = aesgcm.decrypt(nonce, ct, None)
+    return json.loads(gzip.decompress(gz))
+
+
+# ---------------------------------------------------------------------------
 # 清洗、专名纠错、合并段落
 # ---------------------------------------------------------------------------
 def parse_ts_seconds(line: str):
@@ -496,6 +515,7 @@ def main() -> int:
     state_path = ROOT / "upstream_state.json"
 
     zip_dates: dict[str, str] = {}
+    changed_vids = None  # None 表示全量重建
     if args.local_only:
         repo_dir = LOCAL_SNAPSHOT
         plain_dir, ts_dir, manifest_path = find_corpus_dirs(repo_dir)
@@ -538,6 +558,11 @@ def main() -> int:
             print("上游未更新，跳过构建", flush=True)
             return 0
 
+        # 增量：拉取前记录旧正文哈希，拉取后对比得出变化的篇目
+        old_plain_hashes: dict[str, str] = {}
+        if not args.force and (repo_dir / "youtube_channels" / CHANNEL_NAME / "plain").is_dir():
+            old_plain_hashes = scan_plain_hashes(repo_dir / "youtube_channels" / CHANNEL_NAME / "plain")
+
         if not args.skip_fetch:
             fetched_sha, zip_dates = fetch_upstream(repo_dir)
             upstream_sha = fetched_sha or head_sha or ""
@@ -545,6 +570,14 @@ def main() -> int:
             upstream_sha = state.get("upstream_commit") or head_sha or "cached"
 
         plain_dir, ts_dir, manifest_path = find_corpus_dirs(repo_dir)
+
+        # 变化篇目 = 新增 + 内容变化；--force 或首次构建时全部视为变化
+        if args.force or not old_plain_hashes:
+            changed_vids = None  # None 表示全量
+        else:
+            new_hashes = scan_plain_hashes(plain_dir)
+            changed_vids = {v for v, h in new_hashes.items() if old_plain_hashes.get(v) != h}
+            print(f"增量：上游变化 {len(changed_vids)} 篇（其余复用旧 .bin）", flush=True)
 
     # 读取 manifest 元信息（title / tab / duration / url）
     meta_map: dict[str, dict] = {}
@@ -598,11 +631,8 @@ def main() -> int:
     articles = []
     total_paras = 0
     total_chars = 0
+    reused = 0
     for p, vid in zip(plain_files, vids):
-        plain_lines = p.read_text(encoding="utf-8").splitlines()
-        ts_path = ts_dir / p.name
-        ts_lines = ts_path.read_text(encoding="utf-8").splitlines() if ts_path.is_file() else []
-        paras, has_ts, chars = process_article(plain_lines, ts_lines, corrections, counter)
         meta = meta_map.get(vid, {})
         raw_title = str(meta.get("title") or vid)
         if vid in title_zh_map:
@@ -622,16 +652,40 @@ def main() -> int:
         tab = str(meta.get("tab") or "videos")
         date = date_map.get(vid, "") or ""
 
-        doc = {
-            "vid": vid,
-            "title": title,
-            "url": url,
-            "date": date,
-            "duration": duration,
-            "chars": chars,
-            "has_ts": has_ts,
-            "paragraphs": paras,
-        }
+        # 增量：未变化的篇目直接复用旧 .bin（解密拿段落算索引，不重新清洗/加密）
+        old_bin = p_dir / f"{vid}.bin"
+        if changed_vids is not None and vid not in changed_vids and old_bin.is_file():
+            try:
+                doc = decrypt_bin(old_bin, aesgcm)
+                paras = doc.get("paragraphs", [])
+                has_ts = bool(doc.get("has_ts"))
+                chars = int(doc.get("chars") or sum(len(x.get("text", "")) for x in paras))
+                reused += 1
+            except Exception:
+                # 旧 .bin 损坏则回退到正常处理
+                plain_lines = p.read_text(encoding="utf-8").splitlines()
+                ts_path = ts_dir / p.name
+                ts_lines = ts_path.read_text(encoding="utf-8").splitlines() if ts_path.is_file() else []
+                paras, has_ts, chars = process_article(plain_lines, ts_lines, corrections, counter)
+                doc = None
+        else:
+            plain_lines = p.read_text(encoding="utf-8").splitlines()
+            ts_path = ts_dir / p.name
+            ts_lines = ts_path.read_text(encoding="utf-8").splitlines() if ts_path.is_file() else []
+            paras, has_ts, chars = process_article(plain_lines, ts_lines, corrections, counter)
+            doc = None
+
+        if doc is None:
+            doc = {
+                "vid": vid,
+                "title": title,
+                "url": url,
+                "date": date,
+                "duration": duration,
+                "chars": chars,
+                "has_ts": has_ts,
+                "paragraphs": paras,
+            }
         articles.append({
             "vid": vid, "title": title, "url": url, "date": date,
             "duration": duration, "tab": tab, "chars": chars, "has_ts": has_ts,
@@ -639,6 +693,9 @@ def main() -> int:
         })
         total_paras += len(paras)
         total_chars += chars
+
+    if reused:
+        print(f"增量：复用旧 .bin {reused} 篇，重算 {len(articles) - reused} 篇", flush=True)
 
     # 按 date 倒序（无日期排最后），同日期按 vid 排序保证确定性
     articles.sort(key=lambda a: (a["date"] or "", a["vid"]), reverse=True)
@@ -670,7 +727,9 @@ def main() -> int:
             "url": a["url"],
             "has_ts": a["has_ts"],
         })
-        (p_dir / f"{a['vid']}.bin").write_bytes(encrypt_obj(a["doc"], salt_bytes, aesgcm))
+        # 增量：未变化篇目的 .bin 已存在且内容一致，跳过重写
+        if changed_vids is None or a["vid"] in changed_vids:
+            (p_dir / f"{a['vid']}.bin").write_bytes(encrypt_obj(a["doc"], salt_bytes, aesgcm))
 
         # 本篇 token 集合（篇内去重；按 idx 递增 append，倒排列表天然升序）
         atoks: set[str] = set()
@@ -723,10 +782,17 @@ def main() -> int:
     (docs_root / ".nojekyll").touch()
 
     now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    # 增量时复用的篇目不走纠错，counter 只反映本次重算篇目；累计值 = 上次累计 + 本次新增
+    prev_corrections = 0
+    if state_path.is_file():
+        try:
+            prev_corrections = int(json.loads(state_path.read_text(encoding="utf-8")).get("corrections_applied") or 0)
+        except Exception:
+            prev_corrections = 0
     state_obj = {
         "upstream_commit": upstream_sha,
         "corpus_file_count": len(articles),
-        "corrections_applied": counter[0],
+        "corrections_applied": prev_corrections + counter[0],
         "built_at": now_str,
         "builder_version": BUILDER_VERSION,
     }
