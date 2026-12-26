@@ -44,6 +44,6 @@ python -X utf8 scripts/sync_and_build.py
 
 ## 自动同步
 
-`.github/workflows/sync.yml` 每 6 小时（`17 */6 * * *`）及手动触发（`workflow_dispatch`）运行构建，并在有变更时自动提交推送 `docs/`、`upstream_state.json` 与 `scripts/`。
+`.github/workflows/sync.yml` 每 3 天有效同步一次（工作流仍 `17 */6 * * *` 触发，脚本在非 `--force` 定时任务下每 3 天放行一次，北京时间约 02:17 档）及手动触发（`workflow_dispatch`）运行构建，并在有变更时自动提交推送 `docs/`、`upstream_state.json` 与 `scripts/`。
 
 若需上传站点仓库，确认远端 `.gitignore` 包含 `.env.local` 与 `upstream_cache/`（本目录的 `.gitignore` 已包含）。

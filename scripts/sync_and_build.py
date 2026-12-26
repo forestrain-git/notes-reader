@@ -509,6 +509,23 @@ def main() -> int:
             except Exception:
                 state = {}
 
+        # 云端定时触发（schedule）每 3 天检查一次上游；手动触发、本地运行与 --force 不受限。
+        if (
+            os.environ.get("GITHUB_EVENT_NAME") == "schedule"
+            and not args.force
+            and not args.skip_fetch
+        ):
+            last_ts = int(state.get("last_checked_ts") or 0)
+            now_ts = int(time.time())
+            if now_ts - last_ts < 3 * 86400:
+                print("距上次定时检查未满 3 天，跳过本次检查", flush=True)
+                return 0
+            state["last_checked_ts"] = now_ts
+            state_path.write_text(
+                json.dumps(state, ensure_ascii=False, indent=2) + "\n",
+                encoding="utf-8",
+            )
+
         head_sha = get_upstream_head_sha()
         if (
             not args.skip_fetch
