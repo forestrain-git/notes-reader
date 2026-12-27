@@ -545,6 +545,7 @@ def main() -> int:
     p_dir = data_dir / "p"
     idx_dir = data_dir / "idx"
     state_path = ROOT / "upstream_state.json"
+    state: dict = {}
 
     zip_dates: dict[str, str] = {}
     changed_vids = None  # None 表示全量重建
@@ -650,6 +651,14 @@ def main() -> int:
     plain_files = sorted(plain_dir.glob("*.txt"))
     vids = [extract_vid(p) for p in plain_files]
     print(f"发现语料文件 {len(plain_files)} 篇，开始读取与清洗...", flush=True)
+
+    # 防护：上游异常（清空/迁移/拉取残缺）导致篇数骤降时中止，避免用空/残缺数据覆盖线上
+    prev_count = int(state.get("corpus_file_count") or 0)
+    if prev_count > 0 and len(plain_files) < prev_count // 2:
+        raise SystemExit(
+            f"错误：本次语料仅 {len(plain_files)} 篇，远少于上次的 {prev_count} 篇，"
+            f"疑似上游异常，已中止构建以保护线上数据。"
+        )
 
     date_map = build_date_map(vids, zip_dates, use_api=not args.local_only)
 
