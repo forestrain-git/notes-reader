@@ -103,10 +103,27 @@ def bucket_id(token: str) -> int:
     return int(hashlib.sha256(token.encode("utf-8")).hexdigest()[6:8], 16)
 
 
-def load_corrections() -> list[tuple[str, str]]:
+def load_corrections():
+    """返回 (global_list, by_vid_dict)。
+
+    corrections.json 支持两种格式：
+    - 旧扁平格式 {"错": "对", ...} → 全部视为全局
+    - 新格式 {"_global": {...}, "_by_vid": {"vid": {"错": "对"}}} → 全局 + 按篇定向
+    按篇定向用于短串（如「山英」），避免全局替换误伤其他篇目。
+    """
     data = json.loads((ROOT / "scripts" / "corrections.json").read_text(encoding="utf-8"))
-    # 长词优先，避免短词抢先替换造成重叠偏差
-    return sorted(data.items(), key=lambda kv: len(kv[0]), reverse=True)
+    if "_global" in data or "_by_vid" in data:
+        g = data.get("_global", {}) or {}
+        bv = data.get("_by_vid", {}) or {}
+    else:
+        g = data
+        bv = {}
+    global_list = sorted(g.items(), key=lambda kv: len(kv[0]), reverse=True)
+    by_vid = {
+        vid: sorted(m.items(), key=lambda kv: len(kv[0]), reverse=True)
+        for vid, m in bv.items()
+    }
+    return global_list, by_vid
 
 
 def corrections_hash() -> str:
@@ -386,7 +403,7 @@ def parse_ts_seconds(line: str):
         return None, m.group(2).strip()
 
 
-def clean_line(text: str, corrections: list[tuple[str, str]], counter: list[int]) -> str:
+def clean_line(text: str, corrections: list[tuple[str, str]], counter: list[int], vid_corrections: list[tuple[str, str]] | None = None) -> str:
     text = text.strip()
     # 先繁转简，保证纠错表（简体）能匹配繁体原文（如「帳號」→「帐号」→「账号」）
     text = t2s(text)
@@ -398,6 +415,13 @@ def clean_line(text: str, corrections: list[tuple[str, str]], counter: list[int]
             if n:
                 text = text.replace(k, v)
                 counter[0] += n
+    if vid_corrections:
+        for k, v in vid_corrections:
+            if k in text:
+                n = text.count(k)
+                if n:
+                    text = text.replace(k, v)
+                    counter[0] += n
     return text
 
 
@@ -415,7 +439,7 @@ def _simplify_paras(paras: list[dict], has_ts: bool):
     return paras, has_ts, sum(len(p["text"]) for p in paras)
 
 
-def process_article(plain_lines: list[str], ts_lines: list[str], corrections, counter: list[int]):
+def process_article(plain_lines: list[str], ts_lines: list[str], corrections, counter: list[int], vid_corrections: list[tuple[str, str]] | None = None):
     """返回 (paragraphs, has_ts, chars)。"""
     ts_secs: list[int | None] = []
     parsed_ts_count = 0
@@ -433,7 +457,7 @@ def process_article(plain_lines: list[str], ts_lines: list[str], corrections, co
     for i, raw in enumerate(plain_lines):
         raw_stripped = raw.strip()
         _, raw_txt = parse_ts_seconds(raw_stripped) if TS_PREFIX_RE.match(raw_stripped) else (None, raw_stripped)
-        txt = clean_line(raw_txt, corrections, counter)
+        txt = clean_line(raw_txt, corrections, counter, vid_corrections)
         if not txt:
             continue
         if txt == prev_text and len(txt) <= 30:
@@ -508,7 +532,7 @@ def main() -> int:
 
     t_start = time.time()
     counter = [0]
-    corrections = load_corrections()
+    corrections, by_vid = load_corrections()
 
     password = read_password()
     salt_hex = (ROOT / "salt.hex").read_text(encoding="utf-8").strip()
@@ -561,6 +585,7 @@ def main() -> int:
             and head_sha
             and state.get("upstream_commit") == head_sha
             and state.get("builder_version") == BUILDER_VERSION
+            and state.get("corrections_hash") == corrections_hash()
             and (data_dir / "catalog.bin").is_file()
         ):
             print("上游未更新，跳过构建", flush=True)
@@ -678,13 +703,13 @@ def main() -> int:
                 plain_lines = p.read_text(encoding="utf-8").splitlines()
                 ts_path = ts_dir / p.name
                 ts_lines = ts_path.read_text(encoding="utf-8").splitlines() if ts_path.is_file() else []
-                paras, has_ts, chars = process_article(plain_lines, ts_lines, corrections, counter)
+                paras, has_ts, chars = process_article(plain_lines, ts_lines, corrections, counter, by_vid.get(vid))
                 doc = None
         else:
             plain_lines = p.read_text(encoding="utf-8").splitlines()
             ts_path = ts_dir / p.name
             ts_lines = ts_path.read_text(encoding="utf-8").splitlines() if ts_path.is_file() else []
-            paras, has_ts, chars = process_article(plain_lines, ts_lines, corrections, counter)
+            paras, has_ts, chars = process_article(plain_lines, ts_lines, corrections, counter, by_vid.get(vid))
             doc = None
 
         if doc is None:

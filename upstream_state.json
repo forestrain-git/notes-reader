@@ -1,9 +1,9 @@
 {
   "upstream_commit": "07cb1a40015543ff03237cd2a46a0b2b1cc04052",
   "corpus_file_count": 955,
-  "corrections_applied": 7508,
-  "corrections_hash": "4fbf5c9acf9d0c9ffc6035518fe4528c2ceade9f8a0567204e05c3be97ac62eb",
-  "built_at": "2026-12-26 19:31:44",
+  "corrections_applied": 132841,
+  "corrections_hash": "9b2de75dec9a38a2f55c4ecc94c99d933c22a39a496b46e8a2cfc7917b501039",
+  "built_at": "2026-12-27 09:33:40",
   "builder_version": 3,
   "last_checked_ts": 1798291490
 }
