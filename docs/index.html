@@ -418,18 +418,6 @@
     renderCatalogInfo();
     initMonthOptions();
     applyCatalogFilters();
-    trackVisit('index');
-  }
-
-  function trackVisit(page, vid) {
-    try {
-      fetch('https://reader-stats.forestrain.workers.dev/collect', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ page: page, vid: vid || null, ref: document.referrer || '' }),
-        keepalive: true,
-      }).catch(function () {});
-    } catch (e) {}
   }
 
   function gateErrorMessage(err) {
